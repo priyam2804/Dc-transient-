@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Ch. 8 — DC Transients</title>
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@700;900&family=IBM+Plex+Mono:wght@400;600&family=Source+Serif+4:ital,wght@0,300;0,400;0,600;1,300&display=swap');
+
+  :root {
+    --bg: #0d0f14;
+    --surface: #13161e;
+    --card: #191d28;
+    --border: #252a38;
+    --accent1: #f0a500;
+    --accent2: #4fc3f7;
+    --accent3: #ef5350;
+    --accent4: #66bb6a;
+    --text: #dde3f0;
+    --muted: #7a8399;
+    --formula-bg: #0a0c10;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Source Serif 4', serif;
+    font-weight: 300;
+    line-height: 1.75;
+    min-height: 100vh;
+  }
+
+  /* ── HEADER ── */
+  header {
+    background: linear-gradient(135deg, #0d0f14 0%, #13161e 50%, #1a1f2e 100%);
+    border-bottom: 1px solid var(--border);
+    padding: 3rem 2rem 2.5rem;
+    text-align: center;
+    position: relative;
+    overflow: hidden;
+  }
+  header::before {
+    content: '';
+    position: absolute;
+    top: -60px; left: 50%; transform: translateX(-50%);
+    width: 600px; height: 200px;
+    background: radial-gradient(ellipse, rgba(240,165,0,0.12) 0%, transparent 70%);
+    pointer-events: none;
+  }
+  .chapter-label {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    letter-spacing: 0.25em;
+    color: var(--accent1);
+    text-transform: uppercase;
+    margin-bottom: 0.75rem;
+  }
+  header h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: clamp(2rem, 5vw, 3.4rem);
+    font-weight: 900;
+    letter-spacing: -0.02em;
+    color: #fff;
+    line-height: 1.1;
+  }
+  header h1 span { color: var(--accent1); }
+  .subtitle {
+    margin-top: 0.75rem;
+    font-size: 0.9rem;
+    color: var(--muted);
+    font-family: 'IBM Plex Mono', monospace;
+    letter-spacing: 0.08em;
+  }
+
+  /* ── LAYOUT ── */
+  main {
+    max-width: 900px;
+    margin: 0 auto;
+    padding: 2.5rem 1.5rem 4rem;
+    display: flex;
+    flex-direction: column;
+    gap: 2rem;
+  }
+
+  /* ── SECTION CARD ── */
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+    animation: fadeUp 0.5s ease both;
+  }
+  .card:nth-child(1) { animation-delay: 0.05s; }
+  .card:nth-child(2) { animation-delay: 0.10s; }
+  .card:nth-child(3) { animation-delay: 0.15s; }
+  .card:nth-child(4) { animation-delay: 0.20s; }
+  .card:nth-child(5) { animation-delay: 0.25s; }
+  .card:nth-child(6) { animation-delay: 0.30s; }
+  .card:nth-child(7) { animation-delay: 0.35s; }
+  .card:nth-child(8) { animation-delay: 0.40s; }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(18px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  .card-header {
+    display: flex;
+    align-items: center;
+    gap: 0.85rem;
+    padding: 1rem 1.4rem;
+    border-bottom: 1px solid var(--border);
+    background: var(--surface);
+  }
+  .card-header .icon {
+    width: 32px; height: 32px;
+    border-radius: 8px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 1rem;
+    flex-shrink: 0;
+  }
+  .card-header h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    letter-spacing: -0.01em;
+  }
+  .card-body { padding: 1.4rem; }
+
+  /* ── COLORS PER SECTION ── */
+  .c-amber .icon  { background: rgba(240,165,0,0.15); color: var(--accent1); }
+  .c-amber .card-header { border-left: 3px solid var(--accent1); }
+  .c-blue .icon   { background: rgba(79,195,247,0.12); color: var(--accent2); }
+  .c-blue .card-header { border-left: 3px solid var(--accent2); }
+  .c-red .icon    { background: rgba(239,83,80,0.12); color: var(--accent3); }
+  .c-red .card-header { border-left: 3px solid var(--accent3); }
+  .c-green .icon  { background: rgba(102,187,106,0.12); color: var(--accent4); }
+  .c-green .card-header { border-left: 3px solid var(--accent4); }
+  .c-purple .icon { background: rgba(171,130,255,0.12); color: #ab82ff; }
+  .c-purple .card-header { border-left: 3px solid #ab82ff; }
+
+  /* ── BULLET POINTS ── */
+  ul.notes { list-style: none; display: flex; flex-direction: column; gap: 0.55rem; }
+  ul.notes li {
+    display: flex; gap: 0.65rem;
+    font-size: 0.93rem;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  ul.notes li::before {
+    content: '▸';
+    color: var(--accent1);
+    flex-shrink: 0;
+    margin-top: 0.05em;
+    font-size: 0.8rem;
+  }
+  ul.notes li b { color: #fff; font-weight: 600; }
+  ul.notes li .tag {
+    display: inline-block;
+    background: rgba(240,165,0,0.12);
+    color: var(--accent1);
+    border-radius: 4px;
+    padding: 0 5px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+  }
+  ul.notes li .tag.blue { background: rgba(79,195,247,0.1); color: var(--accent2); }
+  ul.notes li .tag.green { background: rgba(102,187,106,0.1); color: var(--accent4); }
+  ul.notes li .tag.red { background: rgba(239,83,80,0.1); color: var(--accent3); }
+
+  /* ── FORMULA BOX ── */
+  .formula-block {
+    background: var(--formula-bg);
+    border: 1px solid #252a38;
+    border-left: 3px solid var(--accent2);
+    border-radius: 8px;
+    padding: 1rem 1.2rem;
+    margin: 1rem 0;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.88rem;
+    color: var(--accent2);
+    line-height: 2;
+  }
+  .formula-block .label {
+    font-size: 0.68rem;
+    letter-spacing: 0.15em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 0.4rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+  .formula-block .eq { color: #fff; }
+  .formula-block .comment { color: var(--muted); font-size: 0.8rem; }
+
+  /* ── COMPARISON TABLE ── */
+  .compare-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 1rem;
+    margin-top: 0.5rem;
+  }
+  .compare-col { background: var(--formula-bg); border-radius: 8px; padding: 1rem; border: 1px solid var(--border); }
+  .compare-col h4 {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    letter-spacing: 0.12em;
+    margin-bottom: 0.65rem;
+    padding-bottom: 0.5rem;
+    border-bottom: 1px solid var(--border);
+  }
+  .compare-col.rl h4 { color: var(--accent1); }
+  .compare-col.rc h4 { color: var(--accent2); }
+  .compare-col ul { list-style: none; display: flex; flex-direction: column; gap: 0.4rem; }
+  .compare-col ul li { font-size: 0.85rem; color: var(--text); padding-left: 0.8rem; position: relative; }
+  .compare-col ul li::before { content: '—'; position: absolute; left: 0; color: var(--muted); }
+
+  /* ── KEY INSIGHT BOX ── */
+  .insight {
+    background: linear-gradient(135deg, rgba(240,165,0,0.07) 0%, rgba(240,165,0,0.02) 100%);
+    border: 1px solid rgba(240,165,0,0.2);
+    border-radius: 8px;
+    padding: 0.85rem 1.1rem;
+    margin-top: 0.9rem;
+    font-size: 0.88rem;
+    color: #d4b870;
+    display: flex;
+    gap: 0.6rem;
+    align-items: flex-start;
+    line-height: 1.6;
+  }
+  .insight .emoji { flex-shrink: 0; }
+
+  /* ── TIME CONSTANT TABLE ── */
+  table.tau-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 0.75rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.82rem;
+  }
+  table.tau-table th {
+    background: var(--formula-bg);
+    color: var(--muted);
+    text-align: center;
+    padding: 0.5rem 0.75rem;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    border: 1px solid var(--border);
+  }
+  table.tau-table td {
+    text-align: center;
+    padding: 0.45rem 0.75rem;
+    border: 1px solid var(--border);
+    color: var(--text);
+  }
+  table.tau-table tr:nth-child(even) td { background: rgba(255,255,255,0.02); }
+  table.tau-table .val { color: var(--accent2); font-weight: 600; }
+  table.tau-table .pct { color: var(--accent4); }
+
+  /* ── DIVIDER ── */
+  .divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--border), transparent);
+    margin: 0.8rem 0;
+  }
+
+  /* ── FOOTER ── */
+  footer {
+    text-align: center;
+    padding: 2rem;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.72rem;
+    color: var(--muted);
+    letter-spacing: 0.1em;
+    border-top: 1px solid var(--border);
+  }
+
+  @media (max-width: 600px) {
+    .compare-grid { grid-template-columns: 1fr; }
+    header h1 { font-size: 1.8rem; }
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="chapter-label">Chapter 8 · Electrical Circuits</div>
+  <h1>DC <span>Transients</span></h1>
+  <div class="subtitle">RL Circuit &nbsp;·&nbsp; RC Circuit &nbsp;·&nbsp; Time Constant &nbsp;·&nbsp; Transient Response</div>
+</header>
+
+<main>
+
+  <!-- 1. STEADY STATE & TRANSIENT -->
+  <div class="card c-amber">
+    <div class="card-header">
+      <div class="icon">⚡</div>
+      <h2>Steady State &amp; Transient Response</h2>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li>Both <b>inductance (L)</b> and <b>capacitance (C)</b> are energy-storing elements.</li>
+        <li>When connected to a DC source, energy starts flowing into these elements — initially at a high rate, then slowing as they fill.</li>
+        <li>When maximum energy is stored and flow stops → circuit has reached its <b class="tag">Steady State</b>.</li>
+      </ul>
+      <div class="divider"></div>
+      <ul class="notes">
+        <li>Switching the source off/over causes the circuit to seek a <b>new</b> steady state.</li>
+        <li>The time required to move from one steady state to another = <b class="tag">Transient Time</b>.</li>
+        <li>The circuit's behaviour during that period = <b class="tag">Transient Response</b>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 2. RL CIRCUIT – DECAY -->
+  <div class="card c-blue">
+    <div class="card-header">
+      <div class="icon">〰</div>
+      <h2>Simple RL Circuit — Current Decay</h2>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li>Before switch opens (t = 0⁻): steady current <b>I₀ = V₀ / R₀</b> flows.</li>
+        <li>Applying KVL after switch opens: <b>Ri + L(di/dt) = 0</b></li>
+        <li>Solving the differential equation by separation of variables &amp; integration gives the <b>decaying exponential</b>:</li>
+      </ul>
+      <div class="formula-block">
+        <div class="label">Current Decay — RL</div>
+        <div class="eq">i(t) = I₀ · e<sup>−Rt/L</sup> = I₀ · e<sup>−t/τ</sup></div>
+        <div class="comment">// current starts at I₀ and falls asymptotically toward 0</div>
+      </div>
+      <ul class="notes">
+        <li>At t = 0⁺, current = I₀. As t → ∞, current → 0.</li>
+        <li>The curve shape is a <b>decaying exponential</b>.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 3. TIME CONSTANT -->
+  <div class="card c-amber">
+    <div class="card-header">
+      <div class="icon">τ</div>
+      <h2>Concept &amp; Meaning of Time Constant (τ)</h2>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li>Larger <b>L/R</b> ratio → current decays <b>more slowly</b> (wider curve).</li>
+        <li>The curve "width" is proportional to L/R → we formalise this as the <b>Time Constant τ</b>.</li>
+        <li><b>Definition:</b> τ is the time the current <em>would</em> take to reach zero if it continued decaying at its initial rate.</li>
+      </ul>
+      <div class="formula-block">
+        <div class="label">Time Constants</div>
+        <div class="eq">RL circuit:  τ = L / R<sub>Th</sub></div>
+        <div class="eq">RC circuit:  τ = C · R<sub>Th</sub></div>
+        <div class="comment">// R_Th = Thévenin resistance seen by L or C</div>
+      </div>
+
+      <div class="insight">
+        <span class="emoji">📌</span>
+        <span>After <b>1τ</b> the decaying response drops to <b>36.8%</b> of its initial value (e⁻¹ ≈ 0.368). For a growing response it rises to <b>63.2%</b> of its final value.</span>
+      </div>
+
+      <table class="tau-table" style="margin-top:1rem;">
+        <tr>
+          <th>Time</th>
+          <th>Decay: i/I₀</th>
+          <th>Growth: i/I₀</th>
+          <th>% Change</th>
+        </tr>
+        <tr><td>1τ</td><td class="val">0.368</td><td class="val">0.632</td><td class="pct">63.2%</td></tr>
+        <tr><td>2τ</td><td class="val">0.135</td><td class="val">0.865</td><td class="pct">86.5%</td></tr>
+        <tr><td>3τ</td><td class="val">0.050</td><td class="val">0.950</td><td class="pct">95.0%</td></tr>
+        <tr><td>4τ</td><td class="val">0.018</td><td class="val">0.982</td><td class="pct">98.2%</td></tr>
+        <tr><td>5τ</td><td class="val">0.007</td><td class="val">0.993</td><td class="pct">99.3%</td></tr>
+      </table>
+      <div class="insight" style="margin-top:0.75rem;">
+        <span class="emoji">⏱</span>
+        <span>It takes approximately <b>5 time constants</b> for a circuit to reach steady state (current &lt; 1% of initial value).</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 4. GROWTH OF CURRENT – RL -->
+  <div class="card c-green">
+    <div class="card-header">
+      <div class="icon">↑</div>
+      <h2>Growth of Current — Series RL Circuit</h2>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li>Inductor current <b>cannot change instantaneously</b> → i(0⁺) = 0.</li>
+        <li>After t = 0, current slowly rises toward steady-state value <b>I₀ = V/R</b>.</li>
+        <li>At t = τ, the current has reached <b>63.2%</b> of its final value.</li>
+      </ul>
+      <div class="formula-block">
+        <div class="label">Current Growth — Series RL</div>
+        <div class="eq">i(t) = I₀ (1 − e<sup>−t/τ</sup>)</div>
+        <div class="comment">// I₀ = V/R,  τ = L/R</div>
+      </div>
+      <ul class="notes">
+        <li>Initial rate of growth = <b>V/L</b> (slope of curve at origin).</li>
+        <li>Smaller L → <b>faster</b> rise to final value.</li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 5. RC CIRCUIT -->
+  <div class="card c-blue">
+    <div class="card-header">
+      <div class="icon">🔋</div>
+      <h2>Simple RC Circuit</h2>
+    </div>
+    <div class="card-body">
+
+      <p style="font-size:0.9rem; color:var(--muted); margin-bottom:0.9rem; font-style:italic;">Capacitor voltage cannot change instantaneously — this is the RC analogue of inductor current continuity.</p>
+
+      <b style="color:var(--accent2); font-family:'IBM Plex Mono',monospace; font-size:0.82rem; letter-spacing:0.1em;">DISCHARGING</b>
+      <ul class="notes" style="margin-top:0.5rem;">
+        <li>Applying KCL: <b>C(dv/dt) + v/R = 0</b></li>
+        <li>Solution: capacitor voltage decays exponentially.</li>
+      </ul>
+      <div class="formula-block">
+        <div class="eq">v(t) = V₀ · e<sup>−t/RC</sup> = V₀ · e<sup>−t/τ</sup></div>
+        <div class="comment">// τ = RC</div>
+      </div>
+
+      <div class="divider"></div>
+
+      <b style="color:var(--accent4); font-family:'IBM Plex Mono',monospace; font-size:0.82rem; letter-spacing:0.1em;">CHARGING</b>
+      <ul class="notes" style="margin-top:0.5rem;">
+        <li>v(0⁺) = 0 (capacitor acts as <b>short-circuit</b> initially) → i(0⁺) = V₀/R</li>
+        <li>As t → ∞: v → V₀, i → 0 (capacitor acts as <b>open-circuit</b> at steady state).</li>
+      </ul>
+      <div class="formula-block">
+        <div class="eq">v(t) = V₀ (1 − e<sup>−t/τ</sup>)</div>
+        <div class="eq">i(t) = I₀ · e<sup>−t/τ</sup>     where I₀ = V₀/R</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 6. GENERAL FORMULA -->
+  <div class="card c-purple">
+    <div class="card-header">
+      <div class="icon">📐</div>
+      <h2>General Formula for Any Switching Problem</h2>
+    </div>
+    <div class="card-body">
+      <ul class="notes">
+        <li>Identify <b>initial values</b>: v(0⁺) and i(0⁺) — conditions just after switching.</li>
+        <li>Identify <b>final values</b>: v(∞) and i(∞) — the new steady state.</li>
+        <li>Calculate <b>τ</b> using R<sub>Th</sub> seen by the inductor/capacitor.</li>
+      </ul>
+      <div class="formula-block" style="border-left-color:#ab82ff;">
+        <div class="label">Universal Transient Expression</div>
+        <div class="eq">v(t) = v(∞) + [v(0⁺) − v(∞)] · e<sup>−t/τ</sup></div>
+        <div class="eq">i(t) = i(∞) + [i(0⁺) − i(∞)] · e<sup>−t/τ</sup></div>
+      </div>
+      <div class="insight" style="border-color:rgba(171,130,255,0.25); background:rgba(171,130,255,0.05); color:#c9aaff;">
+        <span class="emoji">💡</span>
+        <span>This single formula works for <b>both</b> RL and RC circuits, for both charging and discharging cases. Memorise it!</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- 7. WORKED EXAMPLES -->
+  <div class="card c-red">
+    <div class="card-header">
+      <div class="icon">📝</div>
+      <h2>Worked Examples — Key Results</h2>
+    </div>
+    <div class="card-body">
+
+      <b style="color:var(--accent1); font-family:'IBM Plex Mono',monospace; font-size:0.8rem;">EXAMPLE 1 — RL, Switch Opens</b>
+      <ul class="notes" style="margin-top:0.5rem; margin-bottom:1rem;">
+        <li>Circuit: 24 V, R₀ = 20 Ω (series), 20 Ω ‖ 10 Ω + 2 mH inductor.</li>
+        <li>R<sub>eq</sub> = 20 + (20‖10) = <b>26.67 Ω</b> → I = 24/26.67 = <b>0.9 A</b></li>
+        <li>By current division: <b>I<sub>L</sub> = I₀ = 0.6 A</b></li>
+        <li>After switch opens: v<sub>R</sub> = −I₀ × 20 = <b>−12 V</b></li>
+        <li>Induced EMF in inductor: e = I₀ × R<sub>total</sub> = 0.6 × 30 = <b>18 V</b></li>
+      </ul>
+
+      <b style="color:var(--accent2); font-family:'IBM Plex Mono',monospace; font-size:0.8rem;">EXAMPLE 2 — RL, Growth then Decay</b>
+      <ul class="notes" style="margin-top:0.5rem; margin-bottom:1rem;">
+        <li>L = 14 H, R = 10 Ω, V = 140 V → τ = 14/10 = <b>1.4 s</b>, I₀ = 140/10 = <b>14 A</b></li>
+        <li>Current at t = 0.4 s: i = 14(1 − e<sup>−0.4/1.4</sup>) = <b>3.479 A</b></li>
+        <li>Time to decay from 14 A to 8 A: t = −1.4 ln(8/14) = <b>0.7834 s</b></li>
+      </ul>
+
+      <b style="color:var(--accent4); font-family:'IBM Plex Mono',monospace; font-size:0.8rem;">EXAMPLE 3 — RC, Capacitor Charging</b>
+      <ul class="notes" style="margin-top:0.5rem;">
+        <li>C = 5 μF, R = 1.5 kΩ, V₀ = 3 V → τ = RC = <b>7.5 ms</b></li>
+        <li>v(0⁺) = 0 V (was fully discharged); i(0⁺) = 3/1500 = <b>2 mA</b></li>
+        <li>At t = 15 ms (= 2τ): v = 3(1 − e⁻²) = <b>2.594 V</b>; i = 2e⁻² = <b>0.27 mA</b></li>
+      </ul>
+    </div>
+  </div>
+
+  <!-- 8. COMPARISON -->
+  <div class="card c-green">
+    <div class="card-header">
+      <div class="icon">⚖</div>
+      <h2>RL vs RC — Comparison &amp; Preference</h2>
+    </div>
+    <div class="card-body">
+      <div class="compare-grid">
+        <div class="compare-col rl">
+          <h4>RL Circuit</h4>
+          <ul>
+            <li>τ = L / R<sub>Th</sub></li>
+            <li>Current can't change instantly</li>
+            <li>L = short-circuit at t = 0⁺</li>
+            <li>L = open-circuit at steady state</li>
+            <li>Inductors bulky, costly, non-ideal</li>
+            <li>Magnetic fields cause interference</li>
+          </ul>
+        </div>
+        <div class="compare-col rc">
+          <h4>RC Circuit</h4>
+          <ul>
+            <li>τ = C · R<sub>Th</sub></li>
+            <li>Voltage can't change instantly</li>
+            <li>C = short-circuit at t = 0⁺</li>
+            <li>C = open-circuit at steady state</li>
+            <li>Capacitors compact, cheap, near-ideal</li>
+            <li>Easy to integrate in ICs — preferred!</li>
+          </ul>
+        </div>
+      </div>
+      <div class="insight" style="margin-top:1rem;">
+        <span class="emoji">✅</span>
+        <span>RC circuits are <b>preferred</b> in practice: capacitors are cheaper, more ideal, smaller, and don't radiate magnetic interference.</span>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<footer>
+  Ch. 8 · DC Transients &nbsp;·&nbsp; McGraw-Hill &nbsp;·&nbsp; Notes compiled from lecture slides
+</footer>
+
+</body>
+</html>
